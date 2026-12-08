@@ -1,6 +1,6 @@
 # RKM File Monitor & Project Consolidator
 
-A lightweight Linux CLI utility and web-based **WYSIWYG Control Center** that scans local directories to distinguish standalone **Applications** from browser/editor **Extensions**, consolidating them into a unified workspace (`~/Projects`) with built-in local/GitHub browsing, live theme customization, and instant terminal launching.
+A lightweight Linux CLI utility and web-based **WYSIWYG Control Center** that scans local directories to distinguish standalone **Applications** from browser/editor **Extensions**, consolidating them into a unified workspace (`~/Projects`) with scalable Grid/List views, pagination, local/GitHub browsing, live theme customization, and instant terminal launching.
 
 ---
 
@@ -12,11 +12,12 @@ A lightweight Linux CLI utility and web-based **WYSIWYG Control Center** that sc
 - **Non-Destructive Consolidation:** Uses symbolic links inside `~/Projects/_discovered_apps` and `~/Projects/_discovered_extensions` without moving files or breaking existing Git histories.
 - **Linux FHS Ready:** Integrates directly into standard Filesystem Hierarchy Standard paths (`/usr/local/bin/rkm-scan`).
 
-### 2. WYSIWYG Control Center (`index.html` & `dashboard_server.py`)
-- **Live Inline Editing:** Click any dashboard header, project card title, or description note on screen to edit directly with real-time saving to `projects_meta.json`.
-- **Card Quick-Action Buttons:** Every project card features **`📋 Copy Path`** to copy its directory path to the clipboard and **`💻 Open Terminal`** to spawn a Linux terminal directly inside that folder.
+### 2. Scalable WYSIWYG Control Center (`index.html` & `dashboard_server.py`)
+- **Grid & Compact List Views:** Switch between **`⊞ Grid`** cards and a high-density **`☰ List`** table view with one click (`localStorage` persisted) to manage dozens of projects without screen congestion.
+- **Pagination & Live Filtering:** Filter by **All Projects**, **Applications**, or **Extensions**, search visible items in real time, and paginate results (`12 / page`, `25 / page`, or `Show All`).
+- **Live Inline Editing:** Click any dashboard header, project title, or description note on screen to edit directly with real-time saving to `projects_meta.json`.
+- **Card Quick-Action Buttons:** Every project item features **`📋 Copy Path`** to copy its directory path to the clipboard and **`💻 Open Terminal`** to spawn a Linux terminal directly inside that folder.
 - **Theme & Palette Settings Drawer:** Slide out **`⚙ Theme & Palette Settings`** from the sidebar to switch between 4 preset palettes (*Midnight Slate*, *RKM Deep Teal*, *Obsidian Gold*, *Clean Daylight*) or customize individual hex colors live.
-- **Instant Filtering & Search:** Filter cards by **All Projects**, **Applications**, or **Extensions**, or search visible cards in real time.
 - **One-Click Classification Toggle & Export:** Click any `APPLICATION` or `EXTENSION` badge to reclassify it, export your inventory to **CSV**, or download a standalone **HTML Snapshot**.
 
 ### 3. Integrated Project Browser (`browser.html` & `browser.js`)
@@ -31,10 +32,10 @@ A lightweight Linux CLI utility and web-based **WYSIWYG Control Center** that sc
 ~/Projects/rkm-file-monitor/
 ├── scanner.py             # Core CLI directory scanner & symlink consolidator
 ├── dashboard_server.py    # Local Python HTTP server, terminal launcher & REST API (port 8080)
-├── index.html             # WYSIWYG Control Center, card actions & Theme Settings drawer
+├── index.html             # WYSIWYG Control Center, Grid/List views, pagination & Theme Settings
 ├── browser.html           # Local & GitHub Project Browser UI
 ├── browser.js             # Search, symlink, and GitHub clone logic
-├── CHANGELOG.md           # Version history (v1.0.0 – v1.2.0)
+├── CHANGELOG.md           # Version history (v1.0.0 – v1.3.0)
 ├── LICENSE                # MIT License
 └── README.md              # Project documentation
 ```
