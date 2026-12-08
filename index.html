@@ -59,7 +59,19 @@
       width: 42px; height: 28px; border: 1px solid var(--border); border-radius: 4px;
       background: transparent; cursor: pointer; padding: 0;
     }
+
+    .card-actions {
+      display: flex; gap: 8px; margin-top: 12px; padding-top: 10px;
+      border-top: 1px solid var(--border);
+    }
+    .card-btn {
+      flex: 1; background: rgba(255,255,255,0.04); border: 1px solid var(--border);
+      color: var(--text); padding: 6px 8px; border-radius: 5px; font-size: 0.76rem;
+      font-weight: 600; cursor: pointer; transition: all 0.15s ease;
+    }
+    .card-btn:hover { border-color: var(--accent); color: var(--accent); }
   </style>
+
 
 </head>
 <body>
@@ -191,6 +203,73 @@
       const saved = localStorage.getItem('rkm_custom_palette');
       if (saved) applyVars(JSON.parse(saved));
     })();
+
+    async function copyCardPath(path, btn) {
+      try {
+        await navigator.clipboard.writeText(path);
+      } catch (e) {
+        const ta = document.createElement('textarea');
+        ta.value = path;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        ta.remove();
+      }
+      const orig = btn.textContent;
+      btn.textContent = '✓ Copied!';
+      btn.style.borderColor = 'var(--app)';
+      btn.style.color = 'var(--app)';
+      setTimeout(() => { btn.textContent = orig; btn.style.borderColor = ''; btn.style.color = ''; }, 1800);
+    }
+
+    async function openCardTerminal(path, btn) {
+      const orig = btn.textContent;
+      btn.textContent = 'Opening...';
+      const res = await fetch('/api/open-terminal', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ path })
+      });
+      const data = await res.json();
+      if (data.status === 'opened') {
+        btn.textContent = '✓ Opened';
+      } else {
+        btn.textContent = '⚠ Failed';
+        alert(data.message || 'Could not open terminal');
+      }
+      setTimeout(() => { btn.textContent = orig; }, 1800);
+    }
+
+    function attachCardActions() {
+      document.querySelectorAll('#projectGrid .card').forEach(card => {
+        if (card.querySelector('.card-actions')) return;
+        const pathEl = card.querySelector('.path');
+        if (!pathEl) return;
+        const path = pathEl.textContent.trim();
+
+        const bar = document.createElement('div');
+        bar.className = 'card-actions';
+
+        const copyBtn = document.createElement('button');
+        copyBtn.className = 'card-btn';
+        copyBtn.textContent = '📋 Copy Path';
+        copyBtn.onclick = () => copyCardPath(path, copyBtn);
+
+        const termBtn = document.createElement('button');
+        termBtn.className = 'card-btn';
+        termBtn.textContent = '💻 Open Terminal';
+        termBtn.onclick = () => openCardTerminal(path, termBtn);
+
+        bar.append(copyBtn, termBtn);
+        card.appendChild(bar);
+      });
+    }
+
+    const gridEl = document.getElementById('projectGrid');
+    if (gridEl) {
+      new MutationObserver(attachCardActions).observe(gridEl, { childList: true });
+      attachCardActions();
+    }
   </script>
 
   <div class="settings-drawer" id="settingsDrawer">

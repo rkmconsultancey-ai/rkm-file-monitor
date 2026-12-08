@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 import os
 import json
+import shutil
 import subprocess
 from urllib.parse import urlparse, parse_qs
 from http.server import SimpleHTTPRequestHandler, HTTPServer
@@ -69,6 +70,28 @@ class DashboardHandler(SimpleHTTPRequestHandler):
         if self.path == "/api/meta":
             META_FILE.write_text(json.dumps(body, indent=2))
             self.send_json({"status": "saved"})
+
+        elif self.path == "/api/open-terminal":
+            target = Path(body.get("path", "")).resolve()
+            if not target.exists():
+                self.send_json({"status": "error", "message": "Directory not found"})
+                return
+            launched = False
+            for term, args in [
+                ("x-terminal-emulator", []),
+                ("gnome-terminal", ["--working-directory", str(target)]),
+                ("xfce4-terminal", ["--working-directory", str(target)]),
+                ("konsole", ["--workdir", str(target)]),
+                ("xterm", []),
+            ]:
+                if shutil.which(term):
+                    subprocess.Popen([term, *args], cwd=str(target), start_new_session=True)
+                    launched = True
+                    break
+            if launched:
+                self.send_json({"status": "opened", "path": str(target)})
+            else:
+                self.send_json({"status": "error", "message": "No Linux terminal emulator found"})
 
         elif self.path == "/api/add/local":
             src = Path(body.get("path", ""))
