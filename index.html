@@ -36,7 +36,31 @@
     [contenteditable="true"]:focus { border-bottom-color: var(--accent); background: rgba(56, 189, 248, 0.08); }
     .path { font-size: 0.8rem; color: var(--muted); word-break: break-all; margin: 8px 0; }
     .notes { font-size: 0.9rem; color: #cbd5e1; min-height: 24px; }
+
+    .settings-drawer {
+      position: fixed; top: 0; right: -340px; width: 320px; height: 100vh;
+      background: var(--panel); border-left: 1px solid var(--border);
+      padding: 24px; z-index: 100; display: flex; flex-direction: column; gap: 16px;
+      box-shadow: -8px 0 30px rgba(0,0,0,0.45);
+      transition: right 0.25s ease;
+    }
+    .settings-drawer.open { right: 0; }
+    .drawer-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 12px; }
+    .preset-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .preset-btn {
+      background: var(--bg); border: 1px solid var(--border); color: var(--text);
+      padding: 8px 10px; border-radius: 6px; font-size: 0.8rem; font-weight: 600;
+      cursor: pointer; display: flex; align-items: center; gap: 8px;
+    }
+    .preset-btn:hover { border-color: var(--accent); }
+    .dot { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+    .picker-row { display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem; color: var(--text); }
+    .picker-row input[type="color"] {
+      width: 42px; height: 28px; border: 1px solid var(--border); border-radius: 4px;
+      background: transparent; cursor: pointer; padding: 0;
+    }
   </style>
+
 </head>
 <body>
   <aside>
@@ -48,6 +72,7 @@
     <button class="btn" onclick="rescan()">↻ Scan Linux Directories</button>
     <button class="btn btn-outline" onclick="exportCSV()">⬇ Export Inventory (CSV)</button>
     <button class="btn btn-outline" onclick="exportHTML()">💾 Save Snapshot HTML</button>
+    <button class="btn btn-outline" onclick="toggleSettings()">⚙ Theme & Palette Settings</button>
   </aside>
 
   <main>
@@ -123,6 +148,76 @@
     }
 
     rescan();
+
+    const PRESETS = {
+      slate: { '--bg': '#0f172a', '--panel': '#1e293b', '--border': '#334155', '--text': '#f8fafc', '--muted': '#94a3b8', '--accent': '#38bdf8' },
+      teal:  { '--bg': '#082a30', '--panel': '#0f3840', '--border': '#1e4e58', '--text': '#f0fdfa', '--muted': '#99f6e4', '--accent': '#2dd4bf' },
+      gold:  { '--bg': '#0c0a09', '--panel': '#1c1917', '--border': '#292524', '--text': '#fafaf9', '--muted': '#a8a29e', '--accent': '#f59e0b' },
+      light: { '--bg': '#f1f5f9', '--panel': '#ffffff', '--border': '#cbd5e1', '--text': '#0f172a', '--muted': '#475569', '--accent': '#0284c7' }
+    };
+
+    function toggleSettings() {
+      document.getElementById('settingsDrawer').classList.toggle('open');
+    }
+
+    function applyVars(vars) {
+      const root = document.documentElement;
+      Object.entries(vars).forEach(([k, v]) => root.style.setProperty(k, v));
+      if (vars['--bg']) document.getElementById('pickBg').value = vars['--bg'];
+      if (vars['--panel']) document.getElementById('pickPanel').value = vars['--panel'];
+      if (vars['--accent']) document.getElementById('pickAccent').value = vars['--accent'];
+      if (vars['--text']) document.getElementById('pickText').value = vars['--text'];
+    }
+
+    function applyPreset(name) {
+      const vars = PRESETS[name] || PRESETS.slate;
+      applyVars(vars);
+      localStorage.setItem('rkm_custom_palette', JSON.stringify(vars));
+    }
+
+    function updateCustomColor(varName, hex) {
+      document.documentElement.style.setProperty(varName, hex);
+      const saved = JSON.parse(localStorage.getItem('rkm_custom_palette') || '{}');
+      saved[varName] = hex;
+      localStorage.setItem('rkm_custom_palette', JSON.stringify(saved));
+    }
+
+    function resetTheme() {
+      localStorage.removeItem('rkm_custom_palette');
+      applyVars(PRESETS.slate);
+    }
+
+    (function initPalette() {
+      const saved = localStorage.getItem('rkm_custom_palette');
+      if (saved) applyVars(JSON.parse(saved));
+    })();
   </script>
+
+  <div class="settings-drawer" id="settingsDrawer">
+    <div class="drawer-header">
+      <strong style="color:var(--accent);">⚙ Theme &amp; Palette</strong>
+      <button class="btn btn-outline" style="padding:4px 10px;" onclick="toggleSettings()">✕</button>
+    </div>
+
+    <div>
+      <div style="font-size:0.75rem; color:var(--muted); margin-bottom:8px; font-weight:700;">PRESET PALETTES</div>
+      <div class="preset-grid">
+        <button class="preset-btn" onclick="applyPreset('slate')"><span class="dot" style="background:#38bdf8;"></span>Midnight Slate</button>
+        <button class="preset-btn" onclick="applyPreset('teal')"><span class="dot" style="background:#2dd4bf;"></span>RKM Deep Teal</button>
+        <button class="preset-btn" onclick="applyPreset('gold')"><span class="dot" style="background:#f59e0b;"></span>Obsidian Gold</button>
+        <button class="preset-btn" onclick="applyPreset('light')"><span class="dot" style="background:#0284c7;"></span>Clean Daylight</button>
+      </div>
+    </div>
+
+    <div style="display:flex; flex-direction:column; gap:10px; border-top:1px solid var(--border); padding-top:14px;">
+      <div style="font-size:0.75rem; color:var(--muted); font-weight:700;">CUSTOM COLORS</div>
+      <div class="picker-row"><span>Page Background</span><input type="color" id="pickBg" value="#0f172a" oninput="updateCustomColor('--bg', this.value)" /></div>
+      <div class="picker-row"><span>Card &amp; Sidebar</span><input type="color" id="pickPanel" value="#1e293b" oninput="updateCustomColor('--panel', this.value)" /></div>
+      <div class="picker-row"><span>Primary Accent</span><input type="color" id="pickAccent" value="#38bdf8" oninput="updateCustomColor('--accent', this.value)" /></div>
+      <div class="picker-row"><span>Text Color</span><input type="color" id="pickText" value="#f8fafc" oninput="updateCustomColor('--text', this.value)" /></div>
+    </div>
+
+    <button class="btn btn-outline" style="margin-top:auto;" onclick="resetTheme()">↺ Reset Default Palette</button>
+  </div>
 </body>
 </html>
