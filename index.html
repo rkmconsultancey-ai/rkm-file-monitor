@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RKM File Monitor — WYSIWYG Control Center</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --app: #10b981;
+      --ext: #a855f7;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); display: flex; height: 100vh; }
+    aside { width: 260px; background: var(--panel); border-right: 1px solid var(--border); padding: 20px; display: flex; flex-direction: column; gap: 16px; }
+    main { flex: 1; padding: 24px; overflow-y: auto; }
+    h1 { font-size: 1.2rem; margin: 0; color: var(--accent); }
+    .btn { background: var(--accent); color: #0f172a; border: none; padding: 10px 14px; border-radius: 6px; font-weight: 600; cursor: pointer; text-align: center; }
+    .btn:hover { opacity: 0.9; }
+    .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); }
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 24px; }
+    .stat-card { background: var(--panel); border: 1px solid var(--border); padding: 16px; border-radius: 8px; }
+    .stat-num { font-size: 1.8rem; font-weight: 700; margin-top: 4px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 16px; transition: border-color 0.2s; }
+    .card:hover { border-color: var(--accent); }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; }
+    .badge-app { background: rgba(16, 185, 129, 0.15); color: var(--app); }
+    .badge-ext { background: rgba(168, 85, 247, 0.15); color: var(--ext); }
+    [contenteditable="true"] { outline: none; border-bottom: 1px dashed transparent; padding: 2px 0; }
+    [contenteditable="true"]:focus { border-bottom-color: var(--accent); background: rgba(56, 189, 248, 0.08); }
+    .path { font-size: 0.8rem; color: var(--muted); word-break: break-all; margin: 8px 0; }
+    .notes { font-size: 0.9rem; color: #cbd5e1; min-height: 24px; }
+  </style>
+</head>
+<body>
+  <aside>
+    <h1 contenteditable="true">RKM Control Center</h1>
+    <p style="font-size:0.85rem; color:var(--muted); margin:0;" contenteditable="true">
+      Click any title or note to edit directly on screen (WYSIWYG).
+    </p>
+    <button class="btn" onclick="rescan()">↻ Scan Linux Directories</button>
+    <button class="btn btn-outline" onclick="exportCSV()">⬇ Export Inventory (CSV)</button>
+    <button class="btn btn-outline" onclick="exportHTML()">💾 Save Snapshot HTML</button>
+  </aside>
+
+  <main>
+    <div class="stats">
+      <div class="stat-card">
+        <div style="color:var(--muted); font-size:0.85rem;">Total Discovered</div>
+        <div class="stat-num" id="totalCount">0</div>
+      </div>
+      <div class="stat-card">
+        <div style="color:var(--app); font-size:0.85rem;">Applications</div>
+        <div class="stat-num" id="appCount">0</div>
+      </div>
+      <div class="stat-card">
+        <div style="color:var(--ext); font-size:0.85rem;">Extensions</div>
+        <div class="stat-num" id="extCount">0</div>
+      </div>
+    </div>
+
+    <h2 style="font-size:1rem; color:var(--muted); margin-bottom:12px;">Consolidated Workspace (~/Mjunior/Projects)</h2>
+    <div class="grid" id="projectGrid"></div>
+  </main>
+
+  <script>
+    let currentItems = [];
+
+    async function rescan() {
+      const res = await fetch('/api/scan');
+      const data = await res.json();
+      currentItems = [
+        ...data.application.map(p => ({ type: 'application', name: p.split('/').pop(), path: p, note: 'Click to add project status or notes...' })),
+        ...data.extension.map(p => ({ type: 'extension', name: p.split('/').pop(), path: p, note: 'Click to add extension notes...' }))
+      ];
+      render();
+    }
+
+    function render() {
+      const grid = document.getElementById('projectGrid');
+      grid.innerHTML = '';
+      let apps = 0, exts = 0;
+
+      currentItems.forEach((item, idx) => {
+        if (item.type === 'application') apps++; else exts++;
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.innerHTML = `
+          <span class="badge ${item.type === 'application' ? 'badge-app' : 'badge-ext'}">${item.type}</span>
+          <h3 style="margin:10px 0 4px;" contenteditable="true" oninput="currentItems[${idx}].name = this.innerText">${item.name}</h3>
+          <div class="path">${item.path}</div>
+          <div class="notes" contenteditable="true" oninput="currentItems[${idx}].note = this.innerText">${item.note}</div>
+        `;
+        grid.appendChild(card);
+      });
+
+      document.getElementById('totalCount').innerText = currentItems.length;
+      document.getElementById('appCount').innerText = apps;
+      document.getElementById('extCount').innerText = exts;
+    }
+
+    function exportCSV() {
+      const rows = [['Type', 'Name', 'Path', 'Notes'], ...currentItems.map(i => [i.type, i.name, i.path, i.note])];
+      const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+      a.download = 'rkm_projects_inventory.csv';
+      a.click();
+    }
+
+    function exportHTML() {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([document.documentElement.outerHTML], { type: 'text/html' }));
+      a.download = 'rkm_dashboard_snapshot.html';
+      a.click();
+    }
+
+    rescan();
+  </script>
+</body>
+</html>
