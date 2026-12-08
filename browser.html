@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>RKM Project Browser — Local & GitHub</title>
+  <style>
+    body { margin: 0; background: #0f172a; color: #f8fafc; font-family: system-ui, sans-serif; padding: 24px; }
+    .top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+    .tabs { display: flex; gap: 10px; margin-bottom: 16px; }
+    .btn { background: #38bdf8; color: #0f172a; border: none; padding: 10px 14px; border-radius: 6px; font-weight: 700; cursor: pointer; text-decoration: none; font-size: 0.9rem; }
+    .btn-green { background: #10b981; color: #052e16; }
+    .btn-outline { background: transparent; border: 1px solid #334155; color: #f8fafc; }
+    .btn-active { border-color: #38bdf8; color: #38bdf8; }
+    .search-box { display: flex; gap: 10px; margin-bottom: 20px; }
+    input { flex: 1; background: #1e293b; border: 1px solid #334155; color: #f8fafc; padding: 10px 12px; border-radius: 6px; outline: none; }
+    input:focus { border-color: #38bdf8; }
+    .row { background: #1e293b; border: 1px solid #334155; border-radius: 8px; padding: 14px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    .path { font-size: 0.8rem; color: #94a3b8; margin-top: 4px; word-break: break-all; }
+  </style>
+</head>
+<body>
+  <div class="top">
+    <h2 style="margin:0; color:#38bdf8;">RKM Project Browser</h2>
+    <a href="/" class="btn btn-outline">← Back to Dashboard</a>
+  </div>
+  <div class="tabs">
+    <button id="btnLocal" class="btn btn-outline btn-active" onclick="setMode('local')">💻 Local Linux Folders</button>
+    <button id="btnGithub" class="btn btn-outline" onclick="setMode('github')">🐙 GitHub Repositories</button>
+  </div>
+  <div class="search-box">
+    <input id="q" type="text" placeholder="Type keyword to search..." onkeyup="if(event.key==='Enter') search()" />
+    <button class="btn" onclick="search()">Search</button>
+  </div>
+  <div id="status" style="color:#10b981; margin-bottom:12px;"></div>
+  <div id="list"></div>
+  <script src="browser.js"></script>
+</body>
+</html>
